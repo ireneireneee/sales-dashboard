@@ -1,0 +1,67 @@
+name: 每日商機情報看板
+
+on:
+  schedule:
+    # 每天台北時間早上 8:00（= UTC 00:00）自動更新看板
+    - cron: "0 0 * * *"
+  workflow_dispatch:        # 也可在 Actions 頁面手動立即執行
+
+# GitHub Pages 發佈所需權限
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+
+      - name: 產生看板、週報、寄信
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_TO:   ${{ secrets.MAIL_TO }}
+          EMAIL_EVERYDAY: ${{ secrets.EMAIL_EVERYDAY }}   # 設 1 則每天寄；預設只有週一寄
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL:    ${{ secrets.LLM_MODEL }}
+          LLM_API_KEY:  ${{ secrets.LLM_API_KEY }}
+        run: python run.py
+
+      - name: 打包網站
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: 保存週報與名單（Actions 頁面可下載）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-and-leads
+          path: |
+            weekly_report_*.md
+            lead_list_*.xlsx
+          if-no-files-found: ignore
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 發佈到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
