@@ -4,15 +4,15 @@ import datetime
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
-def _week_label():
+def _week_label(days_back=30):
     t = datetime.date.today()
-    return f"{(t - datetime.timedelta(days=7)):%Y/%m/%d}–{t:%Y/%m/%d}"
+    return f"近 {days_back} 日（{(t - datetime.timedelta(days=days_back)):%Y/%m/%d}–{t:%Y/%m/%d}）"
 
-def write_markdown(cases, ai_text, path, news=None):
+def write_markdown(cases, ai_text, path, news=None, days_back=30):
     news = news or []
     opp = [c for c in cases if c["is_opportunity"]]
     intel = [c for c in cases if not c["is_opportunity"]]
-    L = [f"# 學校招標商機週報　{_week_label()}", "",
+    L = [f"# 學校招標商機報告　{_week_label(days_back)}", "",
          "## AI 摘要", "", ai_text, "",
          f"## 本週商機（進行中招標 {len(opp)} 筆）", ""]
     if opp:

@@ -3,6 +3,7 @@
 import urllib.request, urllib.parse, xml.etree.ElementTree as ET
 import datetime, time, re
 from email.utils import parsedate_to_datetime
+from news_monitor import is_stale
 
 GN = "https://news.google.com/rss/search?q={q}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"
 HDR = {"User-Agent": "Mozilla/5.0 (SchoolIntelBot competitor reader)"}
@@ -45,6 +46,8 @@ def collect_competitors(companies=None, days_back=30, max_per=20):
             title, source = _clean(raw)
             link = it.findtext("link") or ""
             if any(x in title for x in cfg["exclude"]):
+                continue
+            if is_stale(title):
                 continue
             try:
                 pub = parsedate_to_datetime(it.findtext("pubDate"))

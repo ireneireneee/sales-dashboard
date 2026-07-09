@@ -70,7 +70,7 @@ def fetch_keyword(keyword: str, pages: int = 1) -> list:
     return out
 
 
-def collect(keywords, days_back=7, pages_per_kw=1):
+def collect(keywords, days_back=30, pages_per_kw=1):
     """跨關鍵字擷取 → 去重 → 依日期與相關度過濾"""
     cutoff = int((datetime.date.today() - datetime.timedelta(days=days_back)).strftime("%Y%m%d"))
     cases = {}   # (unit_id, job_number) -> case dict

@@ -52,15 +52,15 @@ def main():
     print("產生 AI 摘要…")
     summary = ai_summary(cases, news)
     stamp = datetime.date.today().strftime("%Y%m%d")
-    md = write_markdown(cases, summary, f"weekly_report_{stamp}.md", news)
+    md = write_markdown(cases, summary, f"weekly_report_{stamp}.md", news, days_back=DAYS_BACK)
     xl = write_xlsx(cases, f"lead_list_{stamp}.xlsx")
 
     # --- 每日網頁儀表板（發佈到 GitHub Pages）---
-    site = build_dashboard(cases, news, summary, "site/index.html", competitors=competitors)
+    site = build_dashboard(cases, news, summary, "site/index.html", competitors=competitors, days_back=DAYS_BACK)
     print("儀表板已產生：", site)
 
     # --- Email 推送（預設每週一寄，看板則每天更新）---
-    html = build_email_html(cases, news, summary)
+    html = build_email_html(cases, news, summary, days_back=DAYS_BACK)
     with open(f"email_preview_{stamp}.html", "w", encoding="utf-8") as f:
         f.write(html)
     is_monday = _dt.date.today().weekday() == 0

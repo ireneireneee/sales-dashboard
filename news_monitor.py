@@ -8,6 +8,27 @@ import datetime, time, re
 from email.utils import parsedate_to_datetime
 
 GN = "https://news.google.com/rss/search?q={q}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"
+
+# ---- 過期內容偵測（Google News 常把舊文重新推送、蓋上近期日期）----
+CUR_ROC = 115  # 民國年（2026）；每年可更新
+# 年份後接「年 / 學年度」且指向 2 年以上前的事件 → 視為舊聞
+_ROC_YEAR = re.compile(r"(1[0-1][0-9])\s*(?:年|學年度)")
+_AD_YEAR  = re.compile(r"(20[0-2][0-9])\s*年")
+# 少數沒有年份、但明顯過時的關鍵字（可自行增補）
+STALE_HINTS = ["吳思華", "量尺"]
+
+def is_stale(title: str) -> bool:
+    for m in _ROC_YEAR.finditer(title):
+        # 「108課綱」等專有名詞例外
+        seg = title[m.start():m.start() + 8]
+        if "課綱" in seg or "課程綱要" in seg:
+            continue
+        if int(m.group(1)) <= CUR_ROC - 2:      # <=113（民國）視為舊
+            return True
+    for m in _AD_YEAR.finditer(title):
+        if 2015 <= int(m.group(1)) <= 2024:
+            return True
+    return any(h in title for h in STALE_HINTS)
 HDR = {"User-Agent": "Mozilla/5.0 (SchoolIntelBot news reader)"}
 
 # 價值訊號詞（命中 = 高價值，標 🔥/⭐）
@@ -81,7 +102,7 @@ def _is_higher_ed(title):
 def _score(title, keywords):
     return sum(w in title for w in SIGNAL_WORDS) + sum(k in title for k in keywords)
 
-def collect_news(keywords, days_back=7, max_per_query=100, drop_higher_ed=True):
+def collect_news(keywords, days_back=30, max_per_query=100, drop_higher_ed=True):
     cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days_back)
     seen, out = set(), []
     for i in range(0, len(keywords), 5):
@@ -111,6 +132,8 @@ def collect_news(keywords, days_back=7, max_per_query=100, drop_higher_ed=True):
             if pub < cutoff:
                 continue
             if drop_higher_ed and _is_higher_ed(title_clean):
+                continue
+            if is_stale(title_clean):
                 continue
             k = title_clean[:30]
             if k in seen:

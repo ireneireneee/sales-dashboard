@@ -3,10 +3,10 @@
 功能：K-12 升學商機 + AI/方舟/縣市政策 + 同業動態 + 我的收藏(localStorage)"""
 import json, datetime, os
 
-def build_dashboard(cases, news, summary, path="site/index.html", competitors=None):
+def build_dashboard(cases, news, summary, path="site/index.html", competitors=None, days_back=30):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     t = datetime.datetime.now()
-    win = f"{(t.date() - datetime.timedelta(days=30)):%m/%d}–{t.date():%m/%d}"
+    win = f"{(t.date() - datetime.timedelta(days=days_back)):%m/%d}–{t.date():%m/%d}"
     payload = {
         "updated": t.strftime("%Y/%m/%d %H:%M"),
         "window": win,
@@ -27,7 +27,7 @@ def build_dashboard(cases, news, summary, path="site/index.html", competitors=No
             "link": x["link"], "company": x["company"],
         } for x in (competitors or [])],
     }
-    html = HTML_TEMPLATE.replace("__PAYLOAD__", json.dumps(payload, ensure_ascii=False))
+    html = HTML_TEMPLATE.replace("__PAYLOAD__", json.dumps(payload, ensure_ascii=False)).replace("__DB__", str(days_back))
     with open(path, "w", encoding="utf-8") as f:
         f.write(html)
     return path
@@ -120,7 +120,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <header>
   <div class="wrap head">
     <div class="brand">K-12 升學商機情報看板<small>翰林 · 政府標案 × 教育政策 × 同業動態</small></div>
-    <div class="updated"><span class="dot"></span>最後更新 <b id="upd"></b><br>資料範圍 <span id="wk"></span>（近 30 日）</div>
+    <div class="updated"><span class="dot"></span>最後更新 <b id="upd"></b><br>資料範圍 <span id="wk"></span>（近 __DB__ 日）</div>
   </div>
 </header>
 <div class="wrap">

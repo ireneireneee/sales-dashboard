@@ -15,11 +15,11 @@ DEFAULT_TO = "irene@ehanlin.com.tw"
 def _esc(s):  # 最小 HTML escape
     return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
-def build_email_html(cases, news, ai_text):
+def build_email_html(cases, news, ai_text, days_back=30):
     opp = [c for c in cases if c["is_opportunity"]]
     news = news or []
     t = datetime.date.today()
-    week = f"{(t - datetime.timedelta(days=7)):%Y/%m/%d}–{t:%Y/%m/%d}"
+    week = f"近 {days_back} 日　{(t - datetime.timedelta(days=days_back)):%m/%d}–{t:%m/%d}"
 
     def th(x): return f'<th style="padding:8px 10px;background:#1F4E78;color:#fff;text-align:left;font-size:13px;">{x}</th>'
     def td(x, c="#333"): return f'<td style="padding:8px 10px;border-bottom:1px solid #eee;font-size:13px;color:{c};">{x}</td>'

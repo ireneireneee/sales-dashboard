@@ -114,6 +114,10 @@ export MAIL_FROM=$SMTP_USER
 
 調整範圍：政策/AI/縣市判定詞都在 `news_monitor.py`（`POLICY_WORDS`、`AI_WORDS`、`ARK_WORDS`、`COUNTY_ALIASES`）。
 
+
+## 過期內容偵測
+Google News 有時會把舊文章重新推送、蓋上近期日期。系統以 `news_monitor.py` 的 `is_stale()` 過濾：標題出現 2 年以上前的年份（民國≤113／西元≤2024）的會考、入學等事件即濾除，但保留「108課綱」等現行專有名詞。每年可更新 `CUR_ROC` 值；年份較舊但無年份標示的少數舊文，可加到 `STALE_HINTS`。
+
 ## 兩個資料源
 - 標案：政府電子採購網（openfun/g0v API）——已發生的採購需求。
 - 新聞：Google News RSS（限台灣繁中、`when:7d`）——政策/趨勢面，通常比標案更早出現，用來預判未來預算與商機。
