@@ -7,6 +7,7 @@ from summarizer import ai_summary
 from report import write_markdown, write_xlsx
 from mailer import build_email_html, send_report
 from dashboard import build_dashboard
+from competitor_monitor import collect_competitors
 import os, datetime as _dt
 
 # === 監測設定（依你的產品線調整）===
@@ -34,8 +35,8 @@ POLICY_KEYWORDS = [
     # 縣市教育政策
     "縣市 教育政策 國中小", "地方政府 生生用平板", "教育局 升學 政策",
 ]
-DAYS_BACK = 7          # 監測近幾天
-PAGES_PER_KW = 1       # 每個關鍵字抓幾頁（1 頁=100 筆，依日期新到舊）
+DAYS_BACK = 30         # 監測近幾天（改成近一個月）
+PAGES_PER_KW = 2       # 一個月範圍，多抓一頁確保涵蓋
 
 def main():
     print("擷取中…")
@@ -45,6 +46,9 @@ def main():
     news = collect_news(NEWS_KEYWORDS + POLICY_KEYWORDS, days_back=DAYS_BACK)
     n_pol = sum(x["is_policy"] for x in news)
     print(f"新聞 {len(news)} 則（其中政策動向 {n_pol} 則）")
+    print("擷取同業動態…")
+    competitors = collect_competitors(days_back=DAYS_BACK)
+    print(f"同業新聞 {len(competitors)} 則")
     print("產生 AI 摘要…")
     summary = ai_summary(cases, news)
     stamp = datetime.date.today().strftime("%Y%m%d")
@@ -52,7 +56,7 @@ def main():
     xl = write_xlsx(cases, f"lead_list_{stamp}.xlsx")
 
     # --- 每日網頁儀表板（發佈到 GitHub Pages）---
-    site = build_dashboard(cases, news, summary, "site/index.html")
+    site = build_dashboard(cases, news, summary, "site/index.html", competitors=competitors)
     print("儀表板已產生：", site)
 
     # --- Email 推送（預設每週一寄，看板則每天更新）---
