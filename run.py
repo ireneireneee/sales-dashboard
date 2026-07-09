@@ -8,6 +8,7 @@ from report import write_markdown, write_xlsx
 from mailer import build_email_html, send_report
 from dashboard import build_dashboard
 from competitor_monitor import collect_competitors
+from date_verify import filter_old
 import os, datetime as _dt
 
 # === 監測設定（依你的產品線調整）===
@@ -49,6 +50,13 @@ def main():
     print("擷取同業動態…")
     competitors = collect_competitors(days_back=DAYS_BACK)
     print(f"同業新聞 {len(competitors)} 則")
+
+    # 真實日期驗證：濾掉被 Google 重新推送的舊文（可用 VERIFY_DATES=0 關閉）
+    if os.environ.get("VERIFY_DATES", "1") != "0":
+        print("驗證教育新聞真實日期…")
+        news = filter_old(news, days_back=DAYS_BACK)
+        print("驗證同業新聞真實日期…")
+        competitors = filter_old(competitors, days_back=DAYS_BACK)
     print("產生 AI 摘要…")
     summary = ai_summary(cases, news)
     stamp = datetime.date.today().strftime("%Y%m%d")

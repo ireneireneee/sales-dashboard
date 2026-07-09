@@ -26,6 +26,14 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
 
+      - name: 還原日期驗證快取
+        uses: actions/cache@v4
+        with:
+          path: date_cache.json
+          key: date-cache-${{ github.run_id }}
+          restore-keys: |
+            date-cache-
+
       - name: 產生看板、週報、寄信
         env:
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
@@ -38,6 +46,7 @@ jobs:
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
           LLM_MODEL:    ${{ secrets.LLM_MODEL }}
           LLM_API_KEY:  ${{ secrets.LLM_API_KEY }}
+          VERIFY_DATES: ${{ secrets.VERIFY_DATES }}   # 設 0 可關閉日期驗證；預設開啟
         run: python run.py
 
       - name: 打包網站

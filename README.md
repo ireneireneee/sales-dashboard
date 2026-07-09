@@ -115,6 +115,15 @@ export MAIL_FROM=$SMTP_USER
 調整範圍：政策/AI/縣市判定詞都在 `news_monitor.py`（`POLICY_WORDS`、`AI_WORDS`、`ARK_WORDS`、`COUNTY_ALIASES`）。
 
 
+## 真實日期驗證（根治「舊聞被重新推送」）
+Google News 常把多年前的舊文重新推送、蓋上近期日期，光靠關鍵字擋不完（尤其同業的舊爭議）。
+系統會把每則新聞的 Google 轉址還原成原始網址、讀出文章**真正的發佈日期**，超過監測範圍就移除；
+讀不到日期者一律保留（不誤殺）。
+- 由 `date_verify.py` 處理，套用於教育新聞與同業新聞（標案來自採購網、日期本就精確，不需驗證）。
+- 有 `date_cache.json` 快取：第一次跑較慢（要驗證全部），之後每天只驗證新出現的連結。
+  GitHub Actions 已用 `actions/cache` 保存快取。
+- 想關閉：把 repo secret `VERIFY_DATES` 設為 `0`。
+
 ## 過期內容偵測
 Google News 有時會把舊文章重新推送、蓋上近期日期。系統以 `news_monitor.py` 的 `is_stale()` 過濾：標題出現 2 年以上前的年份（民國≤113／西元≤2024）的會考、入學等事件即濾除，但保留「108課綱」等現行專有名詞。每年可更新 `CUR_ROC` 值；年份較舊但無年份標示的少數舊文，可加到 `STALE_HINTS`。
 
