@@ -5,9 +5,20 @@
 """
 import requests, time, datetime, re
 from urllib.parse import quote
+import base64
 
 API = "https://pcc-api.openfun.app/api/searchbytitle"
 HEADERS = {"User-Agent": "SchoolIntelBot/1.0 (market-research; contact:you@company.com)"}
+
+def pcc_official_url(rec):
+    """用 filename 尾端數字組出政府電子採購網的公告頁網址。"""
+    m = re.search(r"(\d{6,})", rec.get("filename", "") or "")
+    if m:
+        pk = base64.b64encode(m.group(1).encode()).decode()
+        return "https://web.pcc.gov.tw/tps/QueryTender/query/searchTenderDetail?pkPmsMain=" + pk
+    b = rec.get("brief", {})  # 極少數沒有編號時才退回搜尋
+    return "https://www.google.com/search?q=" + quote((b.get("title", "") + " " + rec.get("unit_name", "")).strip())
+
 
 # --- 招標類型（= 可切入的商機） vs 其他（= 市場情報） ---
 TENDER_TYPES = ("公開招標", "公開取得", "報價單", "企劃書", "限制性招標", "邀標", "選擇性招標")
@@ -84,7 +95,7 @@ def collect(keywords, days_back=30, pages_per_kw=1):
                 "type": b.get("type", ""),
                 "title": b.get("title", ""),
                 "unit": rec.get("unit_name", ""),
-                "url": "https://www.google.com/search?q=" + quote((b.get("title","") + " " + rec.get("unit_name","") + " 政府電子採購網").strip()),
+                "url": pcc_official_url(rec),
                 "detail_url": rec.get("tender_api_url", ""),
                 "keywords": set(),
             })
