@@ -5,18 +5,19 @@
 """
 import requests, time, datetime, re
 from urllib.parse import quote
-import base64
 
 API = "https://pcc-api.openfun.app/api/searchbytitle"
 HEADERS = {"User-Agent": "SchoolIntelBot/1.0 (market-research; contact:you@company.com)"}
 
 def pcc_official_url(rec):
-    """用 filename 尾端數字組出政府電子採購網的公告頁網址。"""
-    m = re.search(r"(\d{6,})", rec.get("filename", "") or "")
-    if m:
-        pk = base64.b64encode(m.group(1).encode()).decode()
-        return "https://web.pcc.gov.tw/tps/QueryTender/query/searchTenderDetail?pkPmsMain=" + pk
-    b = rec.get("brief", {})  # 極少數沒有編號時才退回搜尋
+    """政府電子採購網官方公告頁：用 date + filename 經官方 redirectPublic 導到
+    對應的公告（招標／決標／無法決標各自正確）。"""
+    fn = rec.get("filename", "")
+    ds = str(rec.get("date", ""))
+    if fn and ds:
+        return ("https://web.pcc.gov.tw/prkms/tender/common/noticeDate/"
+                "redirectPublic?ds=%s&fn=%s.xml" % (ds, fn))
+    b = rec.get("brief", {})  # 極少數缺資料時才退回搜尋
     return "https://www.google.com/search?q=" + quote((b.get("title", "") + " " + rec.get("unit_name", "")).strip())
 
 
