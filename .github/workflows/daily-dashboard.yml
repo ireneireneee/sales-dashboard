@@ -6,9 +6,9 @@ on:
     - cron: "0 0 * * *"
   workflow_dispatch:        # 也可在 Actions 頁面手動立即執行
 
-# GitHub Pages 發佈所需權限
+# GitHub Pages 發佈 + keep-alive 自動 commit 所需權限
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -54,6 +54,26 @@ jobs:
             weekly_report_*.md
             lead_list_*.xlsx
           if-no-files-found: ignore
+
+      # 防止排程被 GitHub「60 天無活動」自動停用：
+      # 距上次 commit 超過 45 天就自動做一個空 commit，重置計時器。
+      # 用內建 GITHUB_TOKEN 即可，不需額外設定；平時不會每天亂留紀錄。
+      - name: Keep-alive（避免排程被自動停用）
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          LAST=$(git log -1 --format=%ct 2>/dev/null || echo 0)
+          NOW=$(date +%s)
+          DAYS=$(( (NOW - LAST) / 86400 ))
+          echo "距上次 commit 約 ${DAYS} 天"
+          if [ "$DAYS" -ge 45 ]; then
+            git commit --allow-empty -m "chore: keep-alive（維持排程運作）"
+            git push
+            echo "已做 keep-alive commit，60 天計時已重置"
+          else
+            echo "未滿 45 天，不需動作"
+          fi
 
   deploy:
     needs: build
