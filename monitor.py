@@ -4,6 +4,7 @@
 資料來源：政府電子採購網（透過 openfun/g0v 公開 API）
 """
 import requests, time, datetime, re
+from urllib.parse import quote
 
 API = "https://pcc-api.openfun.app/api/searchbytitle"
 HEADERS = {"User-Agent": "SchoolIntelBot/1.0 (market-research; contact:you@company.com)"}
@@ -83,7 +84,7 @@ def collect(keywords, days_back=30, pages_per_kw=1):
                 "type": b.get("type", ""),
                 "title": b.get("title", ""),
                 "unit": rec.get("unit_name", ""),
-                "url": "https://web.pcc.gov.tw" if False else "https://pcc-api.openfun.app" + rec.get("url", ""),
+                "url": "https://www.google.com/search?q=" + quote((b.get("title","") + " " + rec.get("unit_name","") + " 政府電子採購網").strip()),
                 "detail_url": rec.get("tender_api_url", ""),
                 "keywords": set(),
             })

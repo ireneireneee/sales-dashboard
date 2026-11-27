@@ -32,20 +32,23 @@ def _extract_date(html):
     return None
 
 def _resolve_one(gurl):
-    """回傳 'YYYY-MM-DD' 或 None"""
+    """回傳 (日期 或 None, 真實網址 或 None)"""
     if gnewsdecoder is None:
-        return None
+        return (None, None)
     try:
         r = gnewsdecoder(gurl, interval=0)
-        if not r.get("status"):
-            return None
-        url = r.get("decoded_url")
+        url = r.get("decoded_url") if isinstance(r, dict) else None
         if not url:
-            return None
-        html = requests.get(url, headers=HDR, timeout=12).text
-        return _extract_date(html)
+            return (None, None)
+        date = None
+        try:
+            html = requests.get(url, headers=HDR, timeout=12).text
+            date = _extract_date(html)
+        except Exception:
+            pass
+        return (date, url)
     except Exception:
-        return None
+        return (None, None)
 
 
 def filter_old(items, days_back=30, cache_path="date_cache.json",
@@ -61,14 +64,18 @@ def filter_old(items, days_back=30, cache_path="date_cache.json",
         except Exception:
             cache = {}
 
-    todo = [it for it in items if it.get("link") and it["link"] not in cache]
+    def _has_url(v):
+        return isinstance(v, dict) and v.get("url")
+    todo = [it for it in items if it.get("link")
+            and (it["link"] not in cache or not _has_url(cache[it["link"]]))]
     start = time.time()
     if todo and gnewsdecoder is not None:
         with ThreadPoolExecutor(max_workers=max_workers) as ex:
             futs = {ex.submit(_resolve_one, it["link"]): it["link"] for it in todo}
             for f in as_completed(futs):
                 link = futs[f]
-                cache[link] = f.result()          # 可能是 None（記起來避免重試）
+                dt, ru = f.result()
+                cache[link] = {"date": dt, "url": ru}
                 if time.time() - start > budget_sec:
                     break
     try:
@@ -76,12 +83,17 @@ def filter_old(items, days_back=30, cache_path="date_cache.json",
     except Exception:
         pass
 
+    def _norm(v):   # 舊格式相容：字串/None = 只有日期、沒有網址
+        return v if isinstance(v, dict) else {"date": v, "url": None}
     kept = []
     dropped = 0
     for it in items:
-        rd = cache.get(it.get("link"))
+        c = _norm(cache.get(it.get("link")))
+        rd = c.get("date"); ru = c.get("url")
         it["real_date"] = rd
-        if rd and rd < cutoff:            # 確定是舊文才丟
+        if ru:
+            it["link"] = ru              # 用還原後的真實網址，點了直接到原文
+        if rd and rd < cutoff:           # 確定是舊文才丟
             dropped += 1
             continue
         kept.append(it)
